@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko" class="">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Todo - 글래스모피즘 투두 리스트</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font: Pretendard -->
+    <link rel="stylesheet" as="style" crossorigin
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', 'ui-sans-serif', 'system-ui'],
+                    },
+                    backdropBlur: {
+                        xs: '2px',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            /* 보라색(#8B5CF6) ~ 핑크색(#EC4899) 그라데이션 */
+            background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .dark .glass-card {
+            background: rgba(15, 23, 42, 0.7);
+            /* Deep Navy/Slate matching PRD */
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.6);
+        }
+
+        /* Custom Scrollbar for list */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+        }
+
+        /* Date picker calendar icon styling */
+        ::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            opacity: 0.6;
+            cursor: pointer;
+        }
+
+        .dark ::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+        }
+    </style>
+</head>
+
+<body class="flex items-center justify-center p-4">
+
+    <!-- Main Container (Glassmorphism Card) -->
+    <div class="glass-card w-full max-w-md rounded-3xl p-8 transition-colors duration-500">
+
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-10">
+            <h1 class="text-3xl font-bold text-white tracking-tight">Smart Todo</h1>
+            <button id="theme-toggle"
+                class="p-2.5 rounded-2xl bg-white/20 hover:bg-white/30 text-white transition-all transform hover:scale-110 active:scale-95">
+                <!-- Moon Icon (Visible in Light Mode) -->
+                <svg id="moon-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 block" fill="none"
+                    viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+                <!-- Sun Icon (Visible in Dark Mode) -->
+                <svg id="sun-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hidden" fill="none"
+                    viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M16.364 17.657l.707.707M7.636 5.636l.707.707M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- Input Area -->
+        <div class="space-y-3 mb-8">
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="todo-input" placeholder="오늘 할 일은 무엇인가요?"
+                    class="flex-1 px-5 py-3.5 rounded-2xl bg-white/20 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50 border border-white/30 transition-all font-medium">
+                <input type="date" id="date-input"
+                    class="px-4 py-3.5 rounded-2xl bg-white/20 text-white focus:outline-none focus:ring-2 focus:ring-white/50 border border-white/30 transition-all font-medium appearance-none">
+            </div>
+            <button id="add-btn"
+                class="w-full py-4 rounded-2xl bg-white text-purple-600 font-bold hover:bg-purple-50 transition-all transform active:scale-95 shadow-lg shadow-purple-900/20">
+                추가
+            </button>
+        </div>
+
+        <!-- List Area -->
+        <ul id="todo-list" class="space-y-3 max-h-[400px] overflow-y-auto pr-1">
+            <!-- Sample Item -->
+            <li
+                class="group flex items-center justify-between p-4 rounded-2xl bg-white/10 border border-white/20 hover:bg-white/20 transition-all">
+                <div class="flex items-center gap-3">
+                    <button
+                        class="w-6 h-6 rounded-lg border-2 border-white/50 flex items-center justify-center transition-colors hover:border-white">
+                        <!-- Check icon hidden initially -->
+                        <svg class="h-4 w-4 text-white hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                        </svg>
+                    </button>
+                    <p class="text-white font-medium">할 일 기획하기 (예시)</p>
+                </div>
+                <button class="text-white/40 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        const themeToggle = document.getElementById('theme-toggle');
+        const moonIcon = document.getElementById('moon-icon');
+        const sunIcon = document.getElementById('sun-icon');
+        const html = document.documentElement;
+
+        const todoInput = document.getElementById('todo-input');
+        const dateInput = document.getElementById('date-input');
+        const addBtn = document.getElementById('add-btn');
+        const todoList = document.getElementById('todo-list');
+
+        // Set default date to today
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+
+        // --- State Management ---
+        let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+        const saveToLocalStorage = () => {
+            localStorage.setItem('todos', JSON.stringify(todos));
+        };
+
+        // Dark Mode Logic
+        themeToggle.addEventListener('click', () => {
+            html.classList.toggle('dark');
+            const isDark = html.classList.contains('dark');
+
+            moonIcon.classList.toggle('hidden', isDark);
+            sunIcon.classList.toggle('hidden', !isDark);
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        });
+
+        // Initialize theme
+        if (localStorage.getItem('theme') === 'dark') {
+            html.classList.add('dark');
+            moonIcon.classList.add('hidden');
+            sunIcon.classList.remove('hidden');
+        }
+
+        // --- Core Functions ---
+
+        /**
+         * Calculate D-Day string and color
+         */
+        const getDueDateBadge = (date, completed) => {
+            if (completed) return { text: 'Done', class: 'bg-green-500/20 text-green-300 border-green-500/30' };
+
+            const target = new Date(date);
+            target.setHours(0, 0, 0, 0);
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+
+            const diffTime = target - now;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays === 0) return { text: 'D-Day', class: 'bg-red-500/20 text-red-300 border-red-500/30 font-bold' };
+            if (diffDays > 0) return { text: `D-${diffDays}`, class: 'bg-purple-500/20 text-purple-300 border-purple-500/30' };
+            return { text: '지남', class: 'bg-white/5 text-white/40 border-white/10' };
+        };
+
+        /**
+         * Trigger confetti if all tasks are done
+         */
+        const checkCelebration = () => {
+            if (todos.length > 0 && todos.every(t => t.completed)) {
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#A855F7', '#EC4899', '#3B82F6']
+                });
+            }
+        };
+
+        /**
+         * Render the todo list based on current state
+         */
+        const renderTodos = () => {
+            todoList.innerHTML = '';
+
+            const nowStr = new Date().toISOString().split('T')[0];
+            const today = new Date(nowStr);
+
+            // 1. Calculate priority and sort
+            // Priority: 1. Overdue (!done && date < today), 2. Upcoming (!done && date >= today), 3. Completed
+            const getPriority = (todo) => {
+                if (todo.completed) return 3;
+                const target = new Date(todo.date);
+                if (target < today) return 1;
+                return 2;
+            };
+
+            todos.sort((a, b) => {
+                const pA = getPriority(a);
+                const pB = getPriority(b);
+                if (pA !== pB) return pA - pB;
+                // If same priority, sort by date
+                return new Date(a.date) - new Date(b.date);
+            });
+
+            todos.forEach(todo => {
+                const badge = getDueDateBadge(todo.date, todo.completed);
+                const targetDate = new Date(todo.date);
+                const isOverdue = !todo.completed && targetDate < today;
+
+                const li = document.createElement('li');
+                li.setAttribute('data-id', todo.id);
+
+                // Base classes
+                let liClasses = `group flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 `;
+
+                // Urgency/Status Classes
+                if (todo.completed) {
+                    liClasses += "bg-white/5 border-white/10 opacity-50";
+                } else if (isOverdue) {
+                    liClasses += "bg-red-500/10 border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.2)]";
+                } else {
+                    liClasses += "bg-white/10 border-white/20 hover:bg-white/20";
+                }
+
+                li.className = liClasses;
+
+                li.innerHTML = `
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <button class="toggle-btn flex-shrink-0 w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-colors ${todo.completed ? 'bg-white border-white' : 'border-white/50 hover:border-white'}">
+                            <svg class="h-4 w-4 ${todo.completed ? 'text-purple-600' : 'text-white hidden'}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </button>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 overflow-hidden">
+                            <p class="text-white font-medium transition-all truncate ${todo.completed ? 'line-through text-white/40' : ''}">${todo.text}</p>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full border self-start sm:self-auto ${badge.class}">${badge.text}</span>
+                        </div>
+                    </div>
+                    <button class="delete-btn flex-shrink-0 text-white/40 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 p-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                `;
+                todoList.appendChild(li);
+            });
+        };
+
+        const addTodo = () => {
+            const text = todoInput.value.trim();
+            const date = dateInput.value;
+            if (!text || !date) return;
+
+            const newTodo = {
+                id: Date.now(),
+                text,
+                date,
+                completed: false
+            };
+
+            todos.push(newTodo);
+            saveToLocalStorage();
+            renderTodos();
+
+            todoInput.value = '';
+            dateInput.value = today;
+            todoInput.focus();
+        };
+
+        const deleteTodo = (id) => {
+            todos = todos.filter(t => t.id !== id);
+            saveToLocalStorage();
+            renderTodos();
+        };
+
+        const toggleTodo = (id) => {
+            const todo = todos.find(t => t.id === id);
+            if (todo) {
+                todo.completed = !todo.completed;
+                saveToLocalStorage();
+                renderTodos();
+                if (todo.completed) checkCelebration();
+            }
+        };
+
+        // --- Event Listeners ---
+        addBtn.addEventListener('click', addTodo);
+        todoInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTodo();
+        });
+
+        todoList.addEventListener('click', (e) => {
+            const li = e.target.closest('li');
+            if (!li) return;
+            const id = parseInt(li.getAttribute('data-id'));
+
+            if (e.target.closest('.delete-btn')) {
+                deleteTodo(id);
+            } else if (e.target.closest('.toggle-btn')) {
+                toggleTodo(id);
+            }
+        });
+
+        // Final Initial Render
+        renderTodos();
+    </script>
+</body>
+
+</html>
